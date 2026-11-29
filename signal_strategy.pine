@@ -1,0 +1,29 @@
+//@version=5
+indicator("PO Telegram Signal Alerts (EMA + RSI + MACD)", overlay=true)
+
+// Adjustable defaults; test on a demo account before relying on alerts.
+fastLen = input.int(9, "Fast EMA", minval=1)
+slowLen = input.int(21, "Slow EMA", minval=2)
+rsiLen  = input.int(14, "RSI length", minval=2)
+rsiCall = input.float(55, "CALL RSI minimum", minval=0, maxval=100)
+rsiPut  = input.float(45, "PUT RSI maximum", minval=0, maxval=100)
+macdFast = input.int(12, "MACD fast", minval=1)
+macdSlow = input.int(26, "MACD slow", minval=2)
+macdSig  = input.int(9, "MACD signal", minval=1)
+
+emaFast = ta.ema(close, fastLen)
+emaSlow = ta.ema(close, slowLen)
+rsiValue = ta.rsi(close, rsiLen)
+[macdLine, signalLine, hist] = ta.macd(close, macdFast, macdSlow, macdSig)
+
+callSetup = barstate.isconfirmed and emaFast > emaSlow and close > emaFast and rsiValue >= rsiCall and hist > 0
+putSetup  = barstate.isconfirmed and emaFast < emaSlow and close < emaFast and rsiValue <= rsiPut and hist < 0
+
+plot(emaFast, "Fast EMA", color=color.teal)
+plot(emaSlow, "Slow EMA", color=color.orange)
+
+if callSetup
+    alert('{"ticker":"' + syminfo.ticker + '","timeframe":"' + timeframe.period + '","signal":"CALL","price":"' + str.tostring(close) + '","reason":"EMA trend + RSI + MACD bullish confirmation","bar_time":"' + str.tostring(time) + '"}', alert.freq_once_per_bar_close)
+
+if putSetup
+    alert('{"ticker":"' + syminfo.ticker + '","timeframe":"' + timeframe.period + '","signal":"PUT","price":"' + str.tostring(close) + '","reason":"EMA trend + RSI + MACD bearish confirmation","bar_time":"' + str.tostring(time) + '"}', alert.freq_once_per_bar_close)
